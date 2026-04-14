@@ -1,0 +1,24 @@
+{
+  "name": "flasharb-bot",
+  "version": "1.0.0",
+  "description": "Production flash loan arbitrage bot — Arbitrum One",
+  "main": "bot/index.js",
+  "scripts": {
+    "start": "node bot/index.js",
+    "deploy": "node scripts/deploy.js",
+    "compile": "npx hardhat compile",
+    "test": "npx hardhat test"
+  },
+  "dependencies": {
+    "dotenv": "^16.3.1",
+    "ethers": "^6.9.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.19.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

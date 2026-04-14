@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlashArb — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --teal:#005c6e;--teal-l:#007d94;--teal-ll:#00a3bf;--teal-dim:#003d4a;
+  --black:#000000;--white:#ffffff;
+  --bg:#070f11;--bg2:#0c191d;--bg3:#111f24;--bg4:#17292f;
+  --border:rgba(0,92,110,0.3);--border2:rgba(0,92,110,0.55);
+  --text:#f0f4f5;--text2:rgba(240,244,245,0.6);--text3:rgba(240,244,245,0.3);
+  --green:#00c896;--red:#ff5252;
+  --font-h:'Syne',sans-serif;--font-m:'DM Mono',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--font-m);font-size:13px}
+.layout{display:grid;grid-template-columns:224px 1fr;height:100vh}
+.sidebar{background:var(--black);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.logo{padding:22px 20px 18px;display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--border)}
+.logo-mark{width:34px;height:34px;background:var(--teal);border-radius:7px;display:grid;place-items:center;flex-shrink:0}
+.logo-mark svg{width:19px;height:19px;fill:white}
+.logo-name{font-family:var(--font-h);font-size:18px;font-weight:800;color:var(--white);letter-spacing:-0.5px}
+.logo-sub{font-size:9px;color:var(--teal-ll);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px}
+.bot-pulse{display:flex;align-items:center;gap:8px;padding:11px 20px;border-bottom:1px solid var(--border);font-size:10px;color:var(--text2)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite;flex-shrink:0}
+.dot.off{background:var(--red);animation:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+.nav{padding:10px 0;flex:1}
+.nav-s{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;padding:12px 20px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;color:var(--text2);cursor:pointer;transition:all 0.15s;border-left:2px solid transparent;user-select:none}
+.nav-item:hover{color:var(--text);background:rgba(0,92,110,0.1)}
+.nav-item.active{color:var(--teal-ll);background:rgba(0,92,110,0.15);border-left-color:var(--teal-ll)}
+.nav-icon{width:15px;height:15px;flex-shrink:0;opacity:0.75}
+.nav-item.active .nav-icon{opacity:1}
+.sw{padding:14px 16px;border-top:1px solid var(--border)}
+.wbox{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:10px 12px}
+.wl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px}
+.wa{font-size:10px;color:var(--teal-ll);margin-bottom:5px}
+.wb{display:flex;align-items:center;justify-content:space-between}
+.wb-val{font-size:14px;font-weight:500;color:var(--white);font-family:var(--font-h)}
+.wb-net{font-size:9px;color:var(--teal-ll);background:rgba(0,92,110,0.2);padding:2px 6px;border-radius:3px}
+.main{display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--black);border-bottom:1px solid var(--border);height:50px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.tb-title{font-family:var(--font-h);font-size:15px;font-weight:700;color:var(--white)}
+.tb-right{display:flex;align-items:center;gap:10px}
+.chip{font-size:10px;font-family:var(--font-m);padding:4px 10px;border-radius:4px;border:1px solid;white-space:nowrap}
+.chip-teal{color:var(--teal-ll);border-color:var(--border2);background:rgba(0,92,110,0.15)}
+.chip-green{color:var(--green);border-color:rgba(0,200,150,0.3);background:rgba(0,200,150,0.08)}
+.chip-scan{color:var(--text2);border-color:var(--border);background:var(--bg2)}
+.chip-ws{color:var(--green);border-color:rgba(0,200,150,0.3);background:rgba(0,200,150,0.08)}
+.chip-ws.off{color:var(--red);border-color:rgba(255,82,82,0.3);background:rgba(255,82,82,0.07)}
+.scroll{padding:18px 22px;overflow-y:auto;flex:1}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+.stat.hi{border-color:var(--border2);background:linear-gradient(135deg,rgba(0,92,110,0.22),rgba(0,92,110,0.06))}
+.st-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.9px;margin-bottom:7px}
+.st-val{font-size:24px;font-weight:600;color:var(--white);font-family:var(--font-h);line-height:1}
+.st-val.g{color:var(--green)}.st-val.r{color:var(--red)}
+.st-sub{font-size:10px;color:var(--text3);margin-top:5px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.panel.full{grid-column:1/-1}
+.ph{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.ph-title{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.9px}
+.pb{padding:14px 16px}
+.pf-row{display:flex;align-items:center;padding:9px 0;border-bottom:1px solid rgba(0,92,110,0.12)}
+.pf-row:last-child{border:none}
+.pf-pair{font-size:12px;font-weight:600;color:var(--white);font-family:var(--font-h);width:90px;flex-shrink:0}
+.pf-dexes{display:flex;gap:14px;flex:1}
+.pf-dex{text-align:right}
+.pf-dname{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px}
+.pf-price{font-size:11px;color:var(--text);font-family:var(--font-m)}
+.sptag{font-size:10px;font-family:var(--font-m);padding:2px 8px;border-radius:3px;border:1px solid var(--border);color:var(--text2);background:var(--bg3);white-space:nowrap}
+.sptag.hot{color:var(--green);border-color:rgba(0,200,150,0.35);background:rgba(0,200,150,0.08)}
+.chart-wrap{position:relative;width:100%;height:170px}
+.t{width:100%;border-collapse:collapse}
+.t th{text-align:left;padding:7px 12px;font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid var(--border);font-weight:400;white-space:nowrap}
+.t td{padding:9px 12px;border-bottom:1px solid rgba(0,92,110,0.1);color:var(--text2);font-size:11px;font-family:var(--font-m);white-space:nowrap}
+.t tr:last-child td{border:none}
+.t tbody tr:hover td{background:rgba(0,92,110,0.08);color:var(--text)}
+.badge{font-size:9px;font-weight:500;padding:2px 7px;border-radius:3px;border:1px solid;font-family:var(--font-m)}
+.bw{color:var(--green);border-color:rgba(0,200,150,0.3);background:rgba(0,200,150,0.08)}
+.bf{color:var(--red);border-color:rgba(255,82,82,0.3);background:rgba(255,82,82,0.07)}
+.bs{color:var(--text3);border-color:var(--border);background:var(--bg3)}
+.ba{color:var(--teal-ll);border-color:var(--border2);background:rgba(0,92,110,0.12)}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(0,92,110,0.1)}
+.srow:last-child{border:none}
+.slabel{font-size:11px;color:var(--text2)}
+.sval{font-size:11px;color:var(--white);font-family:var(--font-m)}
+input[type=number],select{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:5px 10px;color:var(--white);font-size:11px;font-family:var(--font-m);outline:none;width:110px;transition:border 0.15s}
+input:focus,select:focus{border-color:var(--teal-ll)}
+select option{background:var(--bg3)}
+.btn{background:var(--teal);border:none;border-radius:5px;padding:7px 16px;color:var(--white);font-size:11px;font-family:var(--font-h);font-weight:700;cursor:pointer;transition:all 0.15s}
+.btn:hover{background:var(--teal-l)}
+.btn-danger{background:rgba(255,82,82,0.1);border:1px solid rgba(255,82,82,0.3);color:var(--red)}
+.btn-danger:hover{background:rgba(255,82,82,0.2)}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--teal-ll)}
+.btn-outline:hover{background:rgba(0,92,110,0.15)}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.token-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(0,92,110,0.12)}
+.token-row:last-child{border:none}
+.tk-icon{width:30px;height:30px;border-radius:50%;background:var(--teal-dim);display:grid;place-items:center;font-size:9px;font-weight:700;color:var(--teal-ll);flex-shrink:0}
+.tk-name{font-size:12px;font-weight:600;color:var(--white);font-family:var(--font-h)}
+.tk-sub{font-size:10px;color:var(--text3)}
+.tk-bal{font-size:13px;color:var(--white);font-family:var(--font-m)}
+.info-box{background:rgba(0,92,110,0.1);border:1px solid var(--border);border-radius:6px;padding:12px 14px;font-size:11px;color:var(--text2);line-height:1.6;margin-top:14px}
+.perf-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(0,92,110,0.1)}
+.perf-row:last-child{border:none}
+.page{display:none}.page.active{display:block}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--teal-dim);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z"/></svg></div>
+    <div><div class="logo-name">FlashArb</div><div class="logo-sub">Arbitrage Bot</div></div>
+  </div>
+  <div class="bot-pulse"><span class="dot" id="bot-dot"></span><span id="bot-status">Connecting...</span></div>
+  <nav class="nav">
+    <div class="nav-s">Monitor</div>
+    <div class="nav-item active" onclick="nav('dashboard',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="nav('history',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Trade History
+    </div>
+    <div class="nav-item" onclick="nav('performance',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Performance
+    </div>
+    <div class="nav-s">Manage</div>
+    <div class="nav-item" onclick="nav('settings',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Settings
+    </div>
+    <div class="nav-item" onclick="nav('wallet',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      Wallet
+    </div>
+  </nav>
+  <div class="sw">
+    <div class="wbox">
+      <div class="wl">Connected Wallet</div>
+      <div class="wa" id="sb-addr">0x5c76...4EBd</div>
+      <div class="wb"><span class="wb-val" id="sb-bal">— ETH</span><span class="wb-net">Arbitrum</span></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <span class="tb-title" id="page-title">Dashboard</span>
+    <div class="tb-right">
+      <span class="chip chip-teal">Arbitrum One</span>
+      <span class="chip chip-green">MEV ON</span>
+      <span class="chip chip-scan" id="scan-chip">Scans: 0</span>
+      <span class="chip chip-ws off" id="ws-chip">WS: Connecting</span>
+    </div>
+  </div>
+
+  <div class="scroll">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stat-row">
+        <div class="stat hi"><div class="st-label">Net Profit</div><div class="st-val g" id="s-profit">$0.00</div><div class="st-sub" id="s-profit-sub">0 trades</div></div>
+        <div class="stat"><div class="st-label">Win Rate</div><div class="st-val" id="s-winrate">—</div><div class="st-sub" id="s-wr-sub">no trades yet</div></div>
+        <div class="stat"><div class="st-label">Opportunities</div><div class="st-val" id="s-opps">0</div><div class="st-sub" id="s-opps-sub">0 missed</div></div>
+        <div class="stat"><div class="st-label">Uptime</div><div class="st-val" id="s-uptime">0m</div><div class="st-sub">Block <span id="s-block">—</span></div></div>
+      </div>
+      <div class="panels">
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Live Price Feed</span><span class="chip chip-scan" id="last-block-chip">block —</span></div>
+          <div class="pb" id="price-feed"><div style="color:var(--text3);font-size:11px;text-align:center;padding:20px">Waiting for price data...</div></div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Cumulative Profit</span></div>
+          <div class="pb"><div class="chart-wrap"><canvas id="profitChart" role="img" aria-label="Profit chart">No data.</canvas></div></div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Trade Stats</span></div>
+          <div class="pb">
+            <div class="srow"><span class="slabel">Total scans</span><span class="sval" id="ts-scans">0</span></div>
+            <div class="srow"><span class="slabel">Opportunities</span><span class="sval" id="ts-opps">0</span></div>
+            <div class="srow"><span class="slabel">Executed</span><span class="sval" id="ts-exec">0</span></div>
+            <div class="srow"><span class="slabel">Failed</span><span class="sval r" id="ts-fail">0</span></div>
+            <div class="srow"><span class="slabel">Missed (executing)</span><span class="sval" id="ts-missed">0</span></div>
+            <div class="srow"><span class="slabel">Gas skipped</span><span class="sval" id="ts-gskip">0</span></div>
+            <div class="srow"><span class="slabel">Gas spent</span><span class="sval" id="ts-gas">$0.00</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Recent Trades</span></div>
+          <div style="overflow-x:auto">
+            <table class="t"><thead><tr><th>Time</th><th>Pair</th><th>Profit</th><th>Status</th></tr></thead>
+            <tbody id="recent-trades"><tr><td colspan="4" style="text-align:center;color:var(--text3);padding:20px">Waiting for first trade...</td></tr></tbody></table>
+          </div>
+        </div>
+        <div class="panel full">
+          <div class="ph"><span class="ph-title">Telegram Alerts</span><span class="badge ba">Connected</span></div>
+          <div class="pb" style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+            <div>
+              <div style="font-size:12px;color:var(--text2)">Chat ID: <span style="color:var(--teal-ll)" id="tg-chat">—</span></div>
+              <div style="font-size:10px;color:var(--text3);margin-top:3px">Alerts on every trade win, failure and bot startup</div>
+            </div>
+            <button class="btn btn-outline">Test alert</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRADE HISTORY -->
+    <div class="page" id="page-history">
+      <div class="panel">
+        <div class="ph">
+          <span class="ph-title">All Trades</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:10px;color:var(--text3)">Filter:</span>
+            <select id="hist-filter" onchange="renderHistory()">
+              <option value="">All</option><option value="WIN">Wins</option><option value="FAIL">Fails</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="t" style="min-width:900px">
+            <thead><tr><th>Time</th><th>Pair</th><th>Buy</th><th>Sell</th><th>Loan</th><th>Spread</th><th>Profit</th><th>Gas</th><th>Net</th><th>Exec ms</th><th>TX</th><th>Status</th></tr></thead>
+            <tbody id="hist-tbody"><tr><td colspan="12" style="text-align:center;color:var(--text3);padding:24px">No trades yet</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PERFORMANCE -->
+    <div class="page" id="page-performance">
+      <div class="panels">
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Latency</span></div>
+          <div class="pb">
+            <div class="perf-row"><span class="slabel">Last fetch time</span><span class="sval" id="p-fetch">—</span></div>
+            <div class="perf-row"><span class="slabel">Last exec time</span><span class="sval" id="p-exec">—</span></div>
+            <div class="perf-row"><span class="slabel">Loop delay</span><span class="sval">50ms</span></div>
+            <div class="perf-row"><span class="slabel">RPC timeout</span><span class="sval">2000ms</span></div>
+            <div class="perf-row"><span class="slabel">WebSocket</span><span class="sval" id="p-ws">—</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Upgrade Signals</span></div>
+          <div class="pb">
+            <div class="perf-row"><span class="slabel">Missed opportunities</span><span class="sval" id="p-missed">0</span></div>
+            <div class="perf-row"><span class="slabel">Upgrade trigger</span><span class="sval" style="color:var(--green)" id="p-upgrade">No upgrade needed</span></div>
+            <div class="perf-row"><span class="slabel">Current host</span><span class="sval" style="color:var(--teal-ll)">Railway.app</span></div>
+            <div class="perf-row"><span class="slabel">Next upgrade</span><span class="sval">DigitalOcean $6/mo</span></div>
+          </div>
+        </div>
+        <div class="panel full">
+          <div class="ph"><span class="ph-title">Scan Rate</span></div>
+          <div class="pb"><div class="chart-wrap"><canvas id="scanChart" role="img" aria-label="Scan rate chart">No data.</canvas></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="sg">
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Bot Config</span></div>
+          <div class="pb">
+            <div class="srow"><span class="slabel">Min profit (USD)</span><input type="number" value="1" min="0.1" step="0.1"></div>
+            <div class="srow"><span class="slabel">Min spread (%)</span><input type="number" value="0.05" min="0.01" step="0.01"></div>
+            <div class="srow"><span class="slabel">Max gas (gwei)</span><input type="number" value="0.5" min="0.1" step="0.05"></div>
+            <div class="srow"><span class="slabel">Scan mode</span><span class="sval" style="color:var(--teal-ll)">WebSocket</span></div>
+            <div class="srow"><span class="slabel">MEV protection</span><span class="badge ba">Enabled</span></div>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <button class="btn">Save</button>
+              <button class="btn btn-danger">Stop bot</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Loan Sizing</span></div>
+          <div class="pb">
+            <div class="srow"><span class="slabel">Spread &gt; 2.0%</span><span class="sval">100 WETH</span></div>
+            <div class="srow"><span class="slabel">Spread &gt; 1.0%</span><span class="sval">50 WETH</span></div>
+            <div class="srow"><span class="slabel">Spread &gt; 0.5%</span><span class="sval">30 WETH</span></div>
+            <div class="srow"><span class="slabel">Spread &gt; 0.2%</span><span class="sval">20 WETH</span></div>
+            <div class="srow"><span class="slabel">Spread &gt; 0.05%</span><span class="sval">10 WETH</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Active Pairs</span></div>
+          <div class="pb">
+            <div class="srow"><span class="slabel">WETH / USDC</span><span class="badge bw">Active</span></div>
+            <div class="srow"><span class="slabel">WETH / USDT</span><span class="badge bw">Active</span></div>
+            <div class="srow"><span class="slabel">WBTC / WETH</span><span class="badge bw">Active</span></div>
+            <div class="srow"><span class="slabel">ARB / USDC</span><span class="badge bw">Active</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Active DEXes</span></div>
+          <div class="pb">
+            <div class="srow"><span class="slabel">Uniswap V3</span><span class="badge bw">Execute</span></div>
+            <div class="srow"><span class="slabel">SushiSwap</span><span class="badge bw">Execute</span></div>
+            <div class="srow"><span class="slabel">Camelot</span><span class="badge bs">Monitor only</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WALLET -->
+    <div class="page" id="page-wallet">
+      <div class="sg">
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Wallet</span></div>
+          <div class="pb">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px">Address</div>
+            <div style="font-size:11px;color:var(--teal-ll);font-family:var(--font-m);word-break:break-all;margin-bottom:12px;line-height:1.5" id="w-full-addr">0x5c76249359A7d8b80e9AD3c9559FB5D88c6E4EBd</div>
+            <div style="display:flex;gap:8px;margin-bottom:18px">
+              <button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('w-full-addr').textContent);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',2000)">Copy</button>
+              <button class="btn btn-outline" onclick="window.open('https://arbiscan.io/address/'+document.getElementById('w-full-addr').textContent,'_blank')">Arbiscan ↗</button>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:14px">
+              <div class="token-row">
+                <div style="display:flex;align-items:center;gap:10px"><div class="tk-icon">ETH</div><div><div class="tk-name">Ethereum</div><div class="tk-sub">Gas token</div></div></div>
+                <div class="tk-bal" id="w-eth">— ETH</div>
+              </div>
+              <div class="token-row">
+                <div style="display:flex;align-items:center;gap:10px"><div class="tk-icon">WETH</div><div><div class="tk-name">Wrapped Ether</div><div class="tk-sub">Profit token</div></div></div>
+                <div class="tk-bal" id="w-weth">0.0000 WETH</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ph"><span class="ph-title">Network</span></div>
+          <div class="pb">
+            <div class="srow"><span class="slabel">Network</span><span class="sval" style="color:var(--teal-ll)">Arbitrum One</span></div>
+            <div class="srow"><span class="slabel">Chain ID</span><span class="sval">42161</span></div>
+            <div class="srow"><span class="slabel">Contract</span><span class="sval" style="font-size:10px;color:var(--teal-ll)" id="w-contract">—</span></div>
+            <div class="info-box"><strong style="color:var(--teal-ll)">Withdraw to Kenya:</strong><br>MetaMask WETH → Binance (Arbitrum network) → Swap to USDT → M-Pesa</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<script>
+// ── WebSocket connection to bot ──
+const WS_URL = `ws://${location.host}`;
+let ws, reconnectTimer;
+let trades = [];
+let chartLabels = [], chartData = [], scanRateData = [], scanRateLabels = [];
+
+const profitChart = new Chart(document.getElementById('profitChart').getContext('2d'), {
+  type:'line',
+  data:{labels:chartLabels,datasets:[{label:'Profit',data:chartData,borderColor:'#007d94',backgroundColor:'rgba(0,125,148,0.07)',borderWidth:1.5,pointRadius:2,fill:true,tension:0.35}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'rgba(240,244,245,0.3)',font:{size:9},maxTicksLimit:8},grid:{color:'rgba(0,92,110,0.12)'}},
+            y:{ticks:{color:'rgba(240,244,245,0.3)',font:{size:9},callback:v=>'$'+parseFloat(v).toFixed(2)},grid:{color:'rgba(0,92,110,0.12)'}}}}
+});
+
+const scanChart = new Chart(document.getElementById('scanChart').getContext('2d'), {
+  type:'bar',
+  data:{labels:scanRateLabels,datasets:[{label:'Scans',data:scanRateData,backgroundColor:'rgba(0,92,110,0.5)',borderColor:'#007d94',borderWidth:1}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'rgba(240,244,245,0.3)',font:{size:9}},grid:{color:'rgba(0,92,110,0.12)'}},
+            y:{ticks:{color:'rgba(240,244,245,0.3)',font:{size:9}},grid:{color:'rgba(0,92,110,0.12)'}}}}
+});
+
+let lastScans = 0;
+setInterval(() => {
+  const now = new Date().toTimeString().slice(0,5);
+  const scans = parseInt(document.getElementById('ts-scans').textContent) || 0;
+  scanRateLabels.push(now);
+  scanRateData.push(scans - lastScans);
+  lastScans = scans;
+  if (scanRateLabels.length > 20) { scanRateLabels.shift(); scanRateData.shift(); }
+  scanChart.update();
+}, 30000);
+
+function connect() {
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    document.getElementById('ws-chip').textContent = 'WS: Live';
+    document.getElementById('ws-chip').classList.remove('off');
+    document.getElementById('bot-dot').classList.remove('off');
+    document.getElementById('bot-status').textContent = 'Bot running';
+    clearTimeout(reconnectTimer);
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'state') updateState(msg.data);
+    if (msg.type === 'trade') addTrade(msg.data);
+  };
+
+  ws.onclose = () => {
+    document.getElementById('ws-chip').textContent = 'WS: Reconnecting';
+    document.getElementById('ws-chip').classList.add('off');
+    document.getElementById('bot-dot').classList.add('off');
+    document.getElementById('bot-status').textContent = 'Reconnecting...';
+    reconnectTimer = setTimeout(connect, 3000);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+function updateState(s) {
+  // Stats
+  const elapsed = Math.floor((Date.now() - s.startTime) / 60000);
+  document.getElementById('scan-chip').textContent = 'Scans: ' + s.scans;
+  document.getElementById('s-uptime').textContent = elapsed + 'm';
+  document.getElementById('s-block').textContent = (s.lastBlock || 0).toLocaleString();
+  document.getElementById('last-block-chip').textContent = 'block ' + (s.lastBlock || '—');
+  document.getElementById('ts-scans').textContent = s.scans;
+  document.getElementById('ts-opps').textContent = s.opps;
+  document.getElementById('ts-exec').textContent = s.executed;
+  document.getElementById('ts-fail').textContent = s.failed;
+  document.getElementById('ts-missed').textContent = s.missed;
+  document.getElementById('ts-gskip').textContent = s.gasSkipped;
+  document.getElementById('ts-gas').textContent = '$' + parseFloat(s.totalGasUSD || 0).toFixed(4);
+  document.getElementById('s-opps').textContent = s.opps;
+  document.getElementById('s-opps-sub').textContent = s.missed + ' missed';
+
+  const net = (s.totalProfitUSD - s.totalGasUSD).toFixed(2);
+  document.getElementById('s-profit').textContent = '$' + net;
+  document.getElementById('s-profit-sub').textContent = s.executed + ' trades';
+
+  if (s.executed + s.failed > 0) {
+    const wr = ((s.executed / (s.executed + s.failed)) * 100).toFixed(0);
+    document.getElementById('s-winrate').textContent = wr + '%';
+    document.getElementById('s-wr-sub').textContent = s.executed + 'W / ' + s.failed + 'L';
+  }
+
+  // Wallet
+  document.getElementById('sb-bal').textContent = s.ethBalance || '—';
+  document.getElementById('w-eth').textContent = (s.ethBalance || '—') + ' ETH';
+  document.getElementById('w-contract').textContent = s.contractAddress ? s.contractAddress.slice(0,8)+'...'+s.contractAddress.slice(-4) : '—';
+
+  // Prices
+  if (s.prices && Object.keys(s.prices).length) renderPrices(s.prices);
+
+  // Performance
+  document.getElementById('p-fetch').textContent = (s.lastFetchMs || 0) + 'ms';
+  document.getElementById('p-exec').textContent  = (s.lastExecMs  || 0) + 'ms';
+  document.getElementById('p-ws').textContent    = s.lastBlock ? 'Connected' : 'Polling';
+  document.getElementById('p-missed').textContent = s.missed;
+  document.getElementById('p-upgrade').textContent = s.missed > 5
+    ? '⚠️ Consider upgrading' : 'No upgrade needed';
+  document.getElementById('p-upgrade').style.color = s.missed > 5 ? '#f0a500' : 'var(--green)';
+
+  // Trades
+  if (s.trades && s.trades.length) {
+    trades = s.trades;
+    renderRecent();
+  }
+}
+
+function addTrade(trade) {
+  trades.unshift(trade);
+  if (trades.length > 100) trades.pop();
+
+  // Update profit chart
+  const t = new Date(trade.time).toTimeString().slice(0,8);
+  chartLabels.push(t);
+  const prev = chartData.length ? parseFloat(chartData[chartData.length-1]) : 0;
+  chartData.push((prev + parseFloat(trade.net)).toFixed(2));
+  if (chartLabels.length > 30) { chartLabels.shift(); chartData.shift(); }
+  profitChart.update();
+
+  renderRecent();
+  renderHistory();
+}
+
+function renderPrices(prices) {
+  const el = document.getElementById('price-feed');
+  el.innerHTML = Object.entries(prices).map(([pair, dexes]) => {
+    const vals = Object.values(dexes).filter(v => v > 0);
+    if (vals.length < 2) return '';
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    const sp = ((mx - mn) / mn * 100);
+    const hot = sp > 0.05;
+    const dHTML = Object.entries(dexes).map(([d,p]) =>
+      `<div class="pf-dex"><div class="pf-dname">${d}</div><div class="pf-price">${parseFloat(p).toFixed(4)}</div></div>`
+    ).join('');
+    return `<div class="pf-row">
+      <span class="pf-pair">${pair}</span>
+      <div class="pf-dexes">${dHTML}</div>
+      <span class="sptag ${hot?'hot':''}">${sp.toFixed(4)}%</span>
+    </div>`;
+  }).join('');
+}
+
+function renderRecent() {
+  const el = document.getElementById('recent-trades');
+  if (!trades.length) return;
+  el.innerHTML = trades.slice(0,6).map(t => `<tr>
+    <td>${new Date(t.time).toTimeString().slice(0,8)}</td>
+    <td style="color:var(--text)">${t.pair}</td>
+    <td style="color:${t.status==='WIN'?'var(--green)':'var(--red)'}">$${t.profit}</td>
+    <td><span class="badge ${t.status==='WIN'?'bw':'bf'}">${t.status}</span></td>
+  </tr>`).join('');
+}
+
+function renderHistory() {
+  const f = document.getElementById('hist-filter').value;
+  const data = f ? trades.filter(t => t.status === f) : trades;
+  const el = document.getElementById('hist-tbody');
+  if (!data.length) { el.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--text3);padding:24px">No trades</td></tr>'; return; }
+  el.innerHTML = data.map(t => `<tr>
+    <td>${new Date(t.time).toTimeString().slice(0,8)}</td>
+    <td style="color:var(--text)">${t.pair}</td>
+    <td>${t.buyDex||'—'}</td><td>${t.sellDex||'—'}</td>
+    <td>${t.loanETH||'—'}</td>
+    <td style="color:var(--teal-ll)">${t.spreadPct||'—'}%</td>
+    <td style="color:${t.status==='WIN'?'var(--green)':'var(--red)'}">$${t.profit}</td>
+    <td>$${t.gas||'—'}</td>
+    <td style="color:${t.status==='WIN'?'var(--green)':'var(--red)'}">$${t.net||'—'}</td>
+    <td>${t.execMs||'—'}ms</td>
+    <td style="color:var(--teal-ll);font-size:10px">${t.hash||'—'}</td>
+    <td><span class="badge ${t.status==='WIN'?'bw':'bf'}">${t.status}</span></td>
+  </tr>`).join('');
+}
+
+function nav(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('page-title').textContent = el.textContent.trim();
+  if (page === 'history') renderHistory();
+}
+
+document.getElementById('hist-filter').addEventListener('change', renderHistory);
+
+connect();
+</script>
+</body>
+</html>
